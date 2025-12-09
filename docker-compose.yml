@@ -1,4 +1,4 @@
-version: '3.8' # Utilisation de la dernière version pour les fonctionnalités (comme healthcheck)
+version: '3.8' # Utilisation de la dernière version pour les fonctionnalités modernes
 
 services:
   db:
@@ -11,49 +11,52 @@ services:
       POSTGRES_DB: app_db
     # Montage des volumes :
     volumes:
-      - postgres_data:/var/lib/postgresql/data # Volume pour la persistance des données
-      - ./db_init:/docker-entrypoint-initdb.d # Montage du script d'initialisation
+      # Volume pour la persistance des données (stockées sur la machine hôte)
+      - postgres_data:/var/lib/postgresql/data 
+      # Montage du dossier db_init pour que le script init.sql soit exécuté
+      - ./db_init:/docker-entrypoint-initdb.d 
     
-    # Définition du Healthcheck pour savoir quand la DB est vraiment prête 
+    # [cite_start]Définition du Healthcheck (supervision [cite: 9]) pour savoir quand la DB est vraiment prête
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d app_db"] # Teste si la DB répond
+      test: ["CMD-SHELL", "pg_isready -U user -d app_db"]
       interval: 5s
       timeout: 5s
       retries: 5
-      start_period: 10s # Attente initiale avant de commencer les tests
+      start_period: 10s
 
   api:
     build:
-      context: ./api # Indique le chemin du dossier contenant le Dockerfile de l'API
+      context: ./api 
       dockerfile: Dockerfile
     container_name: app_api_container
     ports:
       - "5000:5000"
-    [cite_start]environment: # Variables d'environnement pour l'API (pour se connecter à la DB) 
-      DB_HOST: db # IMPORTANT: utilise le nom du service 'db' comme hostname
+    [cite_start]environment: # Variables d'environnement pour l'API (connexion à la DB [cite: 24])
+      DB_HOST: db # IMPORTANT: utilise le nom du service 'db' comme hostname sur le réseau interne
       DB_PORT: 5432
       DB_USER: user
       DB_PASSWORD: password
       DB_NAME: app_db
       API_PORT: 5000
     
-    # S'assure que l'API ne démarre que lorsque la DB est saine
+    # [cite_start]S'assure que l'API ne démarre qu'une fois la DB saine (orchestration [cite: 7])
     depends_on:
       db:
-        condition: service_healthy # Attendre que le healthcheck de 'db' soit réussi
+        condition: service_healthy 
 
   front:
+    # Instructions de construction du Frontend (à partir de frontend/Dockerfile.frontend)
     build:
-      context: ./frontend # Indique le chemin du dossier contenant le Dockerfile du Front
+      context: ./frontend 
       dockerfile: Dockerfile.frontend
     container_name: app_frontend_container
     ports:
-      - "8080:80" # Mapping du port 8080 de l'hôte vers le port 80 du conteneur Nginx
+      - "8080:80" # Mapping du port hôte 8080 vers le port 80 du conteneur Nginx
     
     # S'assure que le Front démarre après l'API
     depends_on:
       api:
-        condition: service_started # Attendre que le service API ait démarré
+        condition: service_started 
 
-volumes: # Déclaration du volume de persistance pour la DB
+volumes: # Déclaration des volumes pour la persistance des données
   postgres_data:
