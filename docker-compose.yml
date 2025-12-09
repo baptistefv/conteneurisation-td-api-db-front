@@ -1,0 +1,59 @@
+version: '3.8' # Utilisation de la dernière version pour les fonctionnalités (comme healthcheck)
+
+services:
+  db:
+    image: postgres:15-alpine # Base de données PostgreSQL (Image légère)
+    container_name: app_db_container
+    restart: always
+    environment: # Variables d'environnement de configuration de la DB
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: app_db
+    # Montage des volumes :
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # Volume pour la persistance des données
+      - ./db_init:/docker-entrypoint-initdb.d # Montage du script d'initialisation
+    
+    # Définition du Healthcheck pour savoir quand la DB est vraiment prête 
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d app_db"] # Teste si la DB répond
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s # Attente initiale avant de commencer les tests
+
+  api:
+    build:
+      context: ./api # Indique le chemin du dossier contenant le Dockerfile de l'API
+      dockerfile: Dockerfile
+    container_name: app_api_container
+    ports:
+      - "5000:5000"
+    [cite_start]environment: # Variables d'environnement pour l'API (pour se connecter à la DB) 
+      DB_HOST: db # IMPORTANT: utilise le nom du service 'db' comme hostname
+      DB_PORT: 5432
+      DB_USER: user
+      DB_PASSWORD: password
+      DB_NAME: app_db
+      API_PORT: 5000
+    
+    # S'assure que l'API ne démarre que lorsque la DB est saine
+    depends_on:
+      db:
+        condition: service_healthy # Attendre que le healthcheck de 'db' soit réussi
+
+  front:
+    build:
+      context: ./frontend # Indique le chemin du dossier contenant le Dockerfile du Front
+      dockerfile: Dockerfile.frontend
+    container_name: app_frontend_container
+    ports:
+      - "8080:80" # Mapping du port 8080 de l'hôte vers le port 80 du conteneur Nginx
+    
+    # S'assure que le Front démarre après l'API
+    depends_on:
+      api:
+        condition: service_started # Attendre que le service API ait démarré
+
+volumes: # Déclaration du volume de persistance pour la DB
+  postgres_data:
