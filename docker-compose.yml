@@ -23,7 +23,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-
+      
   api:
     build:
       context: ./api 
@@ -31,7 +31,7 @@ services:
     container_name: app_api_container
     ports:
       - "5000:5000"
-    [cite_start]environment: # Variables d'environnement pour l'API (connexion à la DB [cite: 24])
+    environment: # Variables d'environnement pour l'API (connexion à la DB [cite: 24])
       DB_HOST: db # IMPORTANT: utilise le nom du service 'db' comme hostname sur le réseau interne
       DB_PORT: 5432
       DB_USER: user
@@ -43,7 +43,7 @@ services:
     depends_on:
       db:
         condition: service_healthy 
-
+        
   front:
     # Instructions de construction du Frontend (à partir de frontend/Dockerfile.frontend)
     build:
