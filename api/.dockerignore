@@ -1,0 +1,19 @@
+# Fichiers et dossiers spécifiques à Git
+.git
+.gitignore
+
+# Environnements virtuels Python (ne doivent jamais être dans l'image)
+.venv/
+venv/
+
+# Caches de compilation Python
+__pycache__/
+*.pyc
+
+# Fichiers de log ou de données de développement
+*.log
+data/
+logs/
+
+# Dossiers d'outils ou d'IDE (comme VS Code)
+.vscode/
