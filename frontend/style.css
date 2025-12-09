@@ -1,0 +1,19 @@
+body {
+    font-family: Arial, sans-serif;
+    margin: 40px;
+    background-color: #f4f4f4;
+}
+h1 {
+    color: #333;
+}
+#items-list {
+    list-style-type: none;
+    padding: 0;
+}
+#items-list li {
+    background: white;
+    margin: 5px 0;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}

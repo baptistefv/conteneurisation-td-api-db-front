@@ -1,0 +1,26 @@
+# ÉTAPE 1: builder (Collecte des fichiers statiques)
+# Nous utilisons une image très légère (alpine) comme simple conteneur temporaire pour copier nos sources.
+FROM alpine AS builder
+
+# Définition du répertoire de travail
+WORKDIR /app
+
+# Copie de tous les fichiers statiques du front
+COPY index.html app.js style.css nginx.conf ./
+
+
+# --- Début du build multiétapes ---
+
+# ÉTAPE 2: final (Utilisation de Nginx pour servir)
+FROM nginx:alpine # Image de base légère pour le serveur web
+
+# Copie de la configuration Nginx personnalisée vers le bon emplacement
+COPY --from=builder /app/nginx.conf /etc/nginx/conf.d/default.conf
+
+# Copie des fichiers statiques depuis l'étape 'builder' vers le répertoire de Nginx
+COPY --from=builder /app /usr/share/nginx/html
+
+# Déclaration du port d'écoute
+EXPOSE 80
+
+# Par défaut, Nginx dans l'image alpine s'exécute sous un utilisateur non-root (sécurité)
